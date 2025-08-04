@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shopping Cart - Delicious</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .error-message, .success-message {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            padding: 15px 25px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            z-index: 1000;
+            animation: fadeIn 0.3s ease;
+            max-width: 90%;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        .error-message { background-color: #ff4444; }
+        .success-message { background-color: #00C851; }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; bottom: 0; }
+            to { opacity: 1; bottom: 20px; }
+        }
+    </style>
+</head>
+<body class="light-mode">
+    <header class="sticky-header">
+        <div class="container">
+            <div class="header-content">
+                <a href="index.html" class="logo">
+                    <i class="fas fa-utensils"></i>
+                    <h1>Delicious</h1>
+                </a>
+                <div class="header-controls">
+                    <button id="theme-toggle" class="btn-icon">
+                        <i class="fas fa-moon"></i>
+                        <span>Dark Mode</span>
+                    </button>
+                    <a href="cart.html" class="cart-btn">
+                        <i class="fas fa-shopping-cart"></i>
+                        <span class="cart-counter">0</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <div class="container">
+            <div class="cart-page">
+                <h1 class="page-title">Your Shopping Cart</h1>
+                
+                <div id="cart-container">
+                    <div id="cart-items" class="cart-items-container">
+                        <!-- Will be filled by JavaScript -->
+                    </div>
+                    
+                    <div class="cart-summary">
+                        <h3>Order Summary</h3>
+                        <div class="summary-row">
+                            <span>Subtotal:</span>
+                            <span id="subtotal">0.00 SAR</span>
+                        </div>
+                        <div class="summary-row">
+                            <span>Delivery Fee:</span>
+                            <span>15.00 SAR</span>
+                        </div>
+                        <div class="summary-row total">
+                            <span>Total:</span>
+                            <span id="total">15.00 SAR</span>
+                        </div>
+                        
+                        <div class="customer-info">
+                            <h3>Delivery Information</h3>
+                            <div class="form-group">
+                                <label for="customer-name">Full Name*</label>
+                                <input type="text" id="customer-name" required placeholder="Enter your full name">
+                            </div>
+                            <div class="form-group">
+                                <label for="customer-phone">Phone Number*</label>
+                                <input type="tel" id="customer-phone" required placeholder="Example: 0512345678" pattern="05[0-9]{8}">
+                            </div>
+                            <div class="form-group">
+                                <label for="customer-address">Delivery Address*</label>
+                                <textarea id="customer-address" rows="3" required placeholder="District, Street, House Number"></textarea>
+                            </div>
+                        </div>
+                        
+                        <button id="checkout-btn" class="btn btn-primary">
+                            <i class="fas fa-shopping-bag"></i> Complete Order
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="script.js"></script>
+    <script type="module">
+        import { createOrder } from './firebase.js';
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            loadCartItems();
+            updateCartCounter();
+            
+            document.getElementById('checkout-btn').addEventListener('click', handleCheckout);
+            document.getElementById('theme-toggle').addEventListener('click', toggleDarkMode);
+        });
+
+        async function handleCheckout() {
+            const btn = document.getElementById('checkout-btn');
+            const originalText = btn.innerHTML;
+            
+            try {
+                // Validate cart
+                if (cart.length === 0) {
+                    showMessage('error', 'Your cart is empty, add items first');
+                    return;
+                }
+
+                // Validate form
+                if (!validateForm()) return;
+
+                // Prepare order data
+                const orderData = {
+                    items: cart,
+                    subtotal: parseFloat(document.getElementById('subtotal').textContent),
+                    deliveryFee: 15,
+                    total: parseFloat(document.getElementById('total').textContent),
+                    customer: {
+                        name: document.getElementById('customer-name').value.trim(),
+                        phone: document.getElementById('customer-phone').value.trim(),
+                        address: document.getElementById('customer-address').value.trim()
+                    },
+                    status: 'preparing',
+                    createdAt: new Date().toISOString()
+                };
+
+                // UI during processing
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Creating Order...';
+                btn.disabled = true;
+
+                // Create order
+                const orderId = await createOrder(orderData);
+                
+                // Success
+                showMessage('success', 'Order created successfully!');
+                localStorage.removeItem('cart');
+                cart = [];
+                updateCartCounter();
+                
+                // Redirect to tracking
+                setTimeout(() => {
+                    window.location.href = `tracking.html?orderId=${orderId}`;
+                }, 2000);
+
+            } catch (error) {
+                console.error('Checkout error:', error);
+                showMessage('error', error.message || 'Error creating order');
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        function validateForm() {
+            const name = document.getElementById('customer-name').value.trim();
+            const phone = document.getElementById('customer-phone').value.trim();
+            const address = document.getElementById('customer-address').value.trim();
+
+            if (!name || !phone || !address) {
+                showMessage('error', 'All fields marked with * are required');
+                return false;
+            }
+
+            if (!/^05\d{8}$/.test(phone)) {
+                showMessage('error', 'Phone number must start with 05 and be 10 digits');
+                return false;
+            }
+
+            return true;
+        }
+
+        function showMessage(type, message) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `${type}-message`;
+            msgDiv.innerHTML = `
+                <i class="fas ${type === 'error' ? 'fa-exclamation-circle' : 'fa-check-circle'}"></i>
+                <span>${message}</span>
+            `;
+            document.body.appendChild(msgDiv);
+            setTimeout(() => msgDiv.remove(), 5000);
+        }
+    </script>
+</body>
+</html>

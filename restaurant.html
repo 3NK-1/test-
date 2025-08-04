@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Delicious - Restaurant</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="light-mode">
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <a href="index.html" class="logo">
+                    <i class="fas fa-utensils"></i>
+                    <h1>Delicious</h1>
+                </a>
+                <div class="header-controls">
+                    <button id="theme-toggle" class="btn-icon">
+                        <i class="fas fa-moon"></i>
+                        <span>Dark Mode</span>
+                    </button>
+                    <a href="cart.html" class="cart-btn">
+                        <i class="fas fa-shopping-cart"></i>
+                        <span class="cart-counter">0</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <div class="container">
+            <div class="restaurant-header" id="restaurant-header">
+                <!-- Will be filled by JavaScript -->
+            </div>
+
+            <div class="menu-section">
+                <h2 class="section-title">Menu</h2>
+                <div class="menu-categories">
+                    <button class="category-btn active" data-category="all">All</button>
+                    <button class="category-btn" data-category="main">Main Dishes</button>
+                    <button class="category-btn" data-category="appetizers">Appetizers</button>
+                    <button class="category-btn" data-category="desserts">Desserts</button>
+                    <button class="category-btn" data-category="drinks">Drinks</button>
+                </div>
+                <div class="menu-items" id="menu-items">
+                    <!-- Will be filled by JavaScript -->
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="script.js"></script>
+    <script>
+        // Menu data
+        const menuItems = {
+            "1": [
+                {
+                    id: "1",
+                    name: "Chicken Kabsa",
+                    description: "Rice with grilled chicken and vegetables",
+                    price: 35,
+                    category: "main",
+                    image: "assets/images/food1.jpg"
+                },
+                {
+                    id: "2",
+                    name: "Fattoush Salad",
+                    description: "Lebanese salad with crispy bread",
+                    price: 15,
+                    category: "appetizers",
+                    image: "assets/images/food2.jpg"
+                },
+                {
+                    id: "3",
+                    name: "Nabulsi Kunafa",
+                    description: "Sweet kunafa with cream",
+                    price: 20,
+                    category: "desserts",
+                    image: "assets/images/food3.jpg"
+                },
+                {
+                    id: "4",
+                    name: "Mint Lemonade",
+                    description: "Fresh lemon with mint",
+                    price: 10,
+                    category: "drinks",
+                    image: "assets/images/drink1.jpg"
+                }
+            ],
+            "2": [
+                {
+                    id: "1",
+                    name: "Pepperoni Pizza",
+                    description: "Pizza with pepperoni and mozzarella cheese",
+                    price: 45,
+                    category: "main",
+                    image: "assets/images/pizza1.jpg"
+                },
+                {
+                    id: "2",
+                    name: "Caesar Salad",
+                    description: "Salad with caesar dressing and croutons",
+                    price: 18,
+                    category: "appetizers",
+                    image: "assets/images/salad1.jpg"
+                },
+                {
+                    id: "3",
+                    name: "Tiramisu",
+                    description: "Famous Italian dessert",
+                    price: 25,
+                    category: "desserts",
+                    image: "assets/images/dessert1.jpg"
+                }
+            ],
+            "3": [
+                {
+                    id: "1",
+                    name: "Salmon Sushi",
+                    description: "Sushi with fresh salmon",
+                    price: 50,
+                    category: "main",
+                    image: "assets/images/sushi1.jpg"
+                },
+                {
+                    id: "2",
+                    name: "Tuna Sashimi",
+                    description: "Fresh tuna slices",
+                    price: 40,
+                    category: "appetizers",
+                    image: "assets/images/sashimi1.jpg"
+                },
+                {
+                    id: "3",
+                    name: "Chocolate Mochi",
+                    description: "Traditional Japanese dessert",
+                    price: 30,
+                    category: "desserts",
+                    image: "assets/images/mochi1.jpg"
+                },
+                {
+                    id: "4",
+                    name: "Green Tea",
+                    description: "Authentic Japanese green tea",
+                    price: 12,
+                    category: "drinks",
+                    image: "assets/images/tea1.jpg"
+                }
+            ]
+        };
+
+        // Load restaurant data when page opens
+        document.addEventListener("DOMContentLoaded", function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const restaurantId = urlParams.get("id");
+            
+            if (restaurantId) {
+                loadRestaurant(restaurantId);
+                loadMenuItems(restaurantId);
+                updateCartCounter();
+                setupEventListeners();
+            } else {
+                window.location.href = "index.html";
+            }
+        });
+
+        // Load restaurant data
+        function loadRestaurant(id) {
+            const restaurant = restaurants.find(r => r.id === id);
+            if (!restaurant) {
+                window.location.href = "index.html";
+                return;
+            }
+
+            const header = document.getElementById("restaurant-header");
+            header.innerHTML = `
+                <div class="restaurant-hero animate__animated animate__fadeIn">
+                    <img src="${restaurant.image}" alt="${restaurant.name}">
+                </div>
+                <div class="restaurant-details">
+                    <h1>${restaurant.name}</h1>
+                    <div class="restaurant-meta">
+                        <span class="restaurant-rating">
+                            <i class="fas fa-star"></i> ${restaurant.rating}
+                        </span>
+                        <span class="delivery-time">
+                            <i class="fas fa-clock"></i> ${restaurant.deliveryTime}
+                        </span>
+                    </div>
+                    <p class="restaurant-description">${restaurant.description || ""}</p>
+                </div>
+            `;
+        }
+
+        // Load menu items
+        function loadMenuItems(restaurantId) {
+            const items = menuItems[restaurantId] || [];
+            const container = document.getElementById("menu-items");
+            container.innerHTML = "";
+
+            if (items.length === 0) {
+                container.innerHTML = `
+                    <div class="no-results animate__animated animate__fadeIn">
+                        <i class="fas fa-utensils"></i>
+                        <p>No items in the menu yet</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Menu categories
+            const categories = [
+                { id: "main", name: "Main Dishes" },
+                { id: "appetizers", name: "Appetizers" },
+                { id: "desserts", name: "Desserts" },
+                { id: "drinks", name: "Drinks" }
+            ];
+
+            categories.forEach(category => {
+                const categoryItems = items.filter(item => item.category === category.id);
+                if (categoryItems.length > 0) {
+                    const categoryHTML = `
+                        <div class="menu-category animate__animated animate__fadeIn">
+                            <h3 class="category-title">${category.name}</h3>
+                            <div class="category-items">
+                                ${categoryItems.map(item => `
+                                    <div class="menu-item" data-category="${item.category}">
+                                        <div class="item-image">
+                                            <img src="${item.image}" alt="${item.name}">
+                                        </div>
+                                        <div class="item-details">
+                                            <h3>${item.name}</h3>
+                                            <p class="item-description">${item.description}</p>
+                                            <p class="item-price">${item.price} SAR</p>
+                                        </div>
+                                        <button class="btn btn-primary" onclick="addToCart({
+                                            id: '${restaurantId}_${item.id}',
+                                            name: '${item.name}',
+                                            price: ${item.price},
+                                            image: '${item.image}',
+                                            restaurantId: '${restaurantId}',
+                                            restaurantName: '${restaurants.find(r => r.id === restaurantId).name}'
+                                        })">
+                                            <i class="fas fa-plus"></i> Add
+                                        </button>
+                                    </div>
+                                `).join("")}
+                            </div>
+                        </div>
+                    `;
+                    container.innerHTML += categoryHTML;
+                }
+            });
+
+            // Set up menu filtering
+            document.querySelectorAll(".category-btn").forEach(btn => {
+                btn.addEventListener("click", function() {
+                    document.querySelector(".category-btn.active").classList.remove("active");
+                    this.classList.add("active");
+                    
+                    const category = this.dataset.category;
+                    filterMenuItems(category);
+                });
+            });
+        }
+
+        function filterMenuItems(category) {
+            const items = document.querySelectorAll(".menu-item");
+            
+            items.forEach(item => {
+                if (category === "all" || item.dataset.category === category) {
+                    item.style.display = "flex";
+                } else {
+                    item.style.display = "none";
+                }
+            });
+        }
+
+        function setupEventListeners() {
+            document.getElementById("theme-toggle").addEventListener("click", toggleDarkMode);
+        }
+    </script>
+</body>
+</html>
